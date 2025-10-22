@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 7: Visual Rendering in VR</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #ffffff;
+            color: #1a1a1a;
+            overflow: auto;
+            min-height: 100vh;
+        }
+        
+        .presentation-container {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            padding: 80px 20px 120px 20px;
+        }
+        
+        .slide {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+            padding: 60px 40px;
+            animation: fadeIn 0.5s;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 40px;
+        }
+        
+        .slide.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #0066cc;
+            text-align: center;
+        }
+        
+        h2 {
+            font-size: 2.5em;
+            color: #0066cc;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #0066cc;
+            padding-bottom: 15px;
+        }
+        
+        h3 {
+            font-size: 1.8em;
+            color: #0066cc;
+            margin: 25px 0 15px 0;
+        }
+        
+        h4 {
+            font-size: 1.3em;
+            color: #0066cc;
+            margin: 15px 0 10px 0;
+        }
+        
+        p, li {
+            font-size: 1.1em;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.8em;
+            color: #2c3e50;
+            text-align: center;
+            font-weight: normal;
+            margin-bottom: 15px;
+        }
+        
+        .tagline {
+            font-size: 1.3em;
+            color: #64748b;
+            text-align: center;
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .content-box {
+            background: #f0f4f8;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 30px;
+        }
+        
+        .content-box.primary {
+            background: #0066cc;
+            color: #ffffff;
+        }
+        
+        .content-box.primary h3,
+        .content-box.primary h4 {
+            color: #ffffff;
+        }
+        
+        .content-box.accent {
+            background: #00b8d4;
+            color: #ffffff;
+        }
+        
+        .content-box.accent h3,
+        .content-box.accent h4 {
+            color: #ffffff;
+        }
+        
+        .content-box.highlight {
+            background: #6366f1;
+            color: #ffffff;
+        }
+        
+        .content-box.highlight h3,
+        .content-box.highlight h4 {
+            color: #ffffff;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        ul li {
+            margin: 15px 0;
+            padding-left: 35px;
+            position: relative;
+            line-height: 1.8;
+        }
+        
+        ul li:before {
+            content: "▸";
+            color: #0066cc;
+            position: absolute;
+            left: 0;
+            font-size: 1.3em;
+        }
+        
+        .content-box.primary ul li:before,
+        .content-box.accent ul li:before,
+        .content-box.highlight ul li:before {
+            color: #ffffff;
+        }
+        
+        .highlight-text {
+            background: #0066cc;
+            color: #ffffff;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+            background: #ffffff;
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        button {
+            background: #ffffff;
+            border: 2px solid #0066cc;
+            color: #0066cc;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #0066cc;
+            color: #ffffff;
+            transform: scale(1.05);
+        }
+        
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        .slide-counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            font-size: 18px;
+            color: #0066cc;
+            background: #ffffff;
+            padding: 12px 24px;
+            border-radius: 25px;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 2px solid #e2e8f0;
+            font-weight: 600;
+        }
+        
+        .progress-bar-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            z-index: 1001;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #0066cc, #00b8d4);
+            transition: width 0.3s;
+        }
+        
+        .center-content {
+            text-align: center;
+            padding: 40px 0;
+        }
+        
+        .quote-box {
+            background: #f5f7fa;
+            border-left: 5px solid #0066cc;
+            padding: 30px;
+            margin: 30px 0;
+            border-radius: 8px;
+        }
+        
+        .quote-box p {
+            font-style: italic;
+            font-size: 1.4em;
+            color: #0066cc;
+        }
+        
+        .quote-author {
+            margin-top: 15px;
+            color: #64748b;
+            font-size: 1.1em;
+        }
+        
+        .big-number {
+            font-size: 3.5em;
+            font-weight: bold;
+            color: #0066cc;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            h2 {
+                font-size: 1.8em;
+            }
+            
+            .slide {
+                padding: 40px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <div class="slide-counter" id="slideCounter">1 / 20</div>
+    
+    <div class="presentation-container">
+        
+        <!-- Slide 1: Title -->
+        <div class="slide active" data-slide="1" id="slide1">
+            <div class="center-content" style="padding: 80px 0;">
+                <h1>Chapter 7: Visual Rendering</h1>
+                <p class="subtitle">Virtual Reality by Steven M. LaValle</p>
+                <p class="tagline">Creating Compelling VR Experiences</p>
+            </div>
+        </div>
+        
+        <!-- Slide 2: Overview -->
+        <div class="slide" data-slide="2" id="slide2">
+            <h2>What is Visual Rendering?</h2>
+            <div class="content-box full-width">
+                <h3>The Process</h3>
+                <p>Determining what should be displayed to create compelling VR experiences by combining geometry, light propagation, visual physiology, and perception.</p>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h4>Synthetic Worlds</h4>
+                    <p>Computer-generated virtual environments</p>
+                </div>
+                <div class="content-box">
+                    <h4>Captured Worlds</h4>
+                    <p>Photo and video-based content</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 3: Core Concepts -->
+        <div class="slide" data-slide="3" id="slide3">
+            <h2>Core Rendering Concepts</h2>
+            <div class="content-box primary full-width">
+                <h3>Two Main Approaches</h3>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Ray Tracing</h3>
+                    <p style="color: #64748b; margin-bottom: 15px;">Image-order rendering</p>
+                    <ul>
+                        <li>Ray casting for visibility</li>
+                        <li>Shading for color calculation</li>
+                        <li>Physically accurate but slow</li>
+                    </ul>
+                </div>
+                <div class="content-box">
+                    <h3>Rasterization</h3>
+                    <p style="color: #64748b; margin-bottom: 15px;">Object-order rendering</p>
+                    <ul>
+                        <li>Iterates through triangles</li>
+                        <li>Real-time performance</li>
+                        <li>GPU-optimized approach</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 4: Ray Tracing -->
+        <div class="slide" data-slide="4" id="slide4">
+            <h2>Ray Tracing: Two Phases</h2>
+            <div class="content-grid">
+                <div class="content-box accent">
+                    <h3>Phase 1: Ray Casting</h3>
+                    <p style="margin-bottom: 15px;">Determine which object a viewing ray intersects first</p>
+                    <h4>Key Points</h4>
+                    <ul>
+                        <li>Shoot rays from eye through pixels</li>
+                        <li>Find closest intersection with scene geometry</li>
+                        <li>Essential for visibility determination</li>
+                    </ul>
+                </div>
+                <div class="content-box highlight">
+                    <h3>Phase 2: Shading</h3>
+                    <p style="margin-bottom: 15px;">Calculate pixel colors based on lighting and materials</p>
+                    <h4>Key Points</h4>
+                    <ul>
+                        <li>Compute light-surface interactions</li>
+                        <li>Apply material properties</li>
+                        <li>Generate final pixel color</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 5: Shading Models -->
+        <div class="slide" data-slide="5" id="slide5">
+            <h2>Shading Models</h2>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Lambertian Shading</h3>
+                    <p>Simple diffuse reflection where brightness depends only on angle between light and surface normal</p>
+                </div>
+                <div class="content-box">
+                    <h3>Blinn-Phong Shading</h3>
+                    <p>Adds specular reflection for shiny surfaces with highlights</p>
+                </div>
+                <div class="content-box">
+                    <h3>Ambient Shading</h3>
+                    <p>A computational hack to prevent completely dark shadows</p>
+                </div>
+                <div class="content-box primary">
+                    <h3>BRDFs</h3>
+                    <p>Bidirectional Reflectance Distribution Functions - more physically accurate but computationally intensive</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 6: Rasterization Overview -->
+        <div class="slide" data-slide="6" id="slide6">
+            <h2>Rasterization: Real-Time Rendering</h2>
+            <div class="content-box primary full-width">
+                <h3>Object-Order Approach</h3>
+                <p>Iterates through triangles rather than pixels for efficient real-time rendering</p>
+            </div>
+            <div style="margin-top: 30px;">
+                <h3>Key Advantages</h3>
+                <ul style="font-size: 1.2em; margin-top: 20px;">
+                    <li>Much faster than ray tracing for real-time</li>
+                    <li>Highly optimized for GPU hardware</li>
+                    <li>Processes geometry in parallel</li>
+                    <li>Dominant approach in VR rendering</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 7: Rasterization Techniques -->
+        <div class="slide" data-slide="7" id="slide7">
+            <h2>Rasterization Techniques</h2>
+            <div class="content-grid">
+                <div class="content-box accent">
+                    <h3>Depth Buffer (Z-Buffer)</h3>
+                    <p>Solves visibility by tracking closest surface</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Barycentric Coordinates</h3>
+                    <p>Interpolate values across triangles</p>
+                </div>
+                <div class="content-box">
+                    <h3>Texture Mapping</h3>
+                    <p>Applies images to surfaces for detail</p>
+                </div>
+                <div class="content-box">
+                    <h3>Normal/Bump Mapping</h3>
+                    <p>Creates illusion of surface detail</p>
+                </div>
+            </div>
+            <div class="content-box full-width" style="margin-top: 30px;">
+                <h3>Culling</h3>
+                <p>Eliminates triangles outside view</p>
+            </div>
+        </div>
+        
+        <!-- Slide 8: Aliasing and Mipmapping -->
+        <div class="slide" data-slide="8" id="slide8">
+            <h2>Handling Aliasing</h2>
+            <div class="content-grid">
+                <div>
+                    <div class="content-box">
+                        <h3>The Problem</h3>
+                        <p style="margin-bottom: 15px;">Aliasing creates staircasing effects</p>
+                        <ul>
+                            <li>Jagged edges on diagonal lines</li>
+                            <li>Moiré patterns in textures</li>
+                            <li>More noticeable in VR</li>
+                        </ul>
+                    </div>
+                    <div class="content-box" style="margin-top: 30px;">
+                        <h4>The "Escalator Effect"</h4>
+                        <p>Especially visible with head tracking</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="content-box primary">
+                        <h3>The Solution</h3>
+                        <p style="margin-bottom: 15px;">Mipmapping reduces aliasing</p>
+                    </div>
+                    <div class="content-box accent" style="margin-top: 30px;">
+                        <h4>How It Works</h4>
+                        <ul>
+                            <li>Pre-calculated texture levels</li>
+                            <li>GPU selects appropriate level</li>
+                            <li>Reduces aliasing</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 9: Optical Distortion -->
+        <div class="slide" data-slide="9" id="slide9">
+            <h2>Optical Distortion Correction</h2>
+            <div class="content-box primary full-width">
+                <h3>Why It's Needed</h3>
+                <p>VR headsets with wide FOV lenses introduce optical distortions</p>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Common Distortions</h3>
+                    <ul>
+                        <li>Barrel distortion</li>
+                        <li>Pincushion distortion</li>
+                        <li>Chromatic aberration</li>
+                    </ul>
+                </div>
+                <div class="content-box">
+                    <h3>Correction Method</h3>
+                    <ul>
+                        <li>Apply inverse distortion</li>
+                        <li>Polynomial modeling</li>
+                        <li>Treat RGB separately</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="content-box" style="margin-top: 30px;">
+                <p><strong>Challenge:</strong> Asymmetric distortion</p>
+            </div>
+        </div>
+        
+        <!-- Slide 10: Latency -->
+        <div class="slide" data-slide="10" id="slide10">
+            <h2>Latency: The Critical Challenge</h2>
+            <div class="content-box full-width">
+                <h3>Motion-to-Photons Latency</h3>
+                <p>Time from head movement to corresponding image update on display</p>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Why It Matters</h3>
+                    <ul>
+                        <li>Prevents VR sickness</li>
+                        <li>Maintains immersion</li>
+                        <li>Ensures comfort</li>
+                    </ul>
+                </div>
+                <div class="content-box primary">
+                    <h3>Target</h3>
+                    <div class="big-number">&lt; 20ms</div>
+                    <p style="text-align: center;">Modern VR targets near-zero effective latency</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 11: Latency Mitigation -->
+        <div class="slide" data-slide="11" id="slide11">
+            <h2>Latency Mitigation Strategies</h2>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Simplify Geometry</h3>
+                    <p>Reduce triangle count through mesh simplification</p>
+                </div>
+                <div class="content-box">
+                    <h3>GPU Optimization</h3>
+                    <p>Parallel processing and hardware acceleration</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Display Tech</h3>
+                    <p>Address scanning and buffering</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Prediction</h3>
+                    <p>Head motion prediction</p>
+                </div>
+            </div>
+            <div class="content-box primary full-width" style="margin-top: 30px;">
+                <h3 style="text-align: center;">Near-zero effective latency</h3>
+            </div>
+        </div>
+        
+        <!-- Slide 12: Time Warp -->
+        <div class="slide" data-slide="12" id="slide12">
+            <h2>Time Warp: The Game Changer</h2>
+            <div class="content-box highlight full-width">
+                <h3>Post-Rendering Image Warp</h3>
+                <p style="font-size: 1.2em;">Last-moment image adjustments based on head position</p>
+            </div>
+            <div style="margin-top: 30px;">
+                <h3>How It Works</h3>
+                <ul style="font-size: 1.2em; margin-top: 20px;">
+                    <li>Render frame based on prediction</li>
+                    <li>Get latest head position</li>
+                    <li>Apply warp transformation</li>
+                    <li>Display corrected image</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 13: Immersive Photos -->
+        <div class="slide" data-slide="13" id="slide13">
+            <h2>Immersive Photos and Videos</h2>
+            <div class="content-box full-width">
+                <h3>Captured Content</h3>
+                <p>Moving from synthetic to real-world VR experiences</p>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Photospheres</h3>
+                    <p>360-degree captured images</p>
+                </div>
+                <div class="content-box">
+                    <h3>Panoramas</h3>
+                    <p>Wide-angle stitched images</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Camera Rigs</h3>
+                    <p>Multiple cameras vs single</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Sphere Mapping</h3>
+                    <p>Efficient panoramic storage</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 14: Light Fields -->
+        <div class="slide" data-slide="14" id="slide14">
+            <h2>Light Fields: The Future</h2>
+            <div class="content-box primary full-width">
+                <h3>What Are Light Fields?</h3>
+                <p style="font-size: 1.2em;">Capturing viewing-direction-dependent imagery for realistic parallax</p>
+            </div>
+            <div style="margin-top: 30px;">
+                <h3>Advantages</h3>
+                <ul style="font-size: 1.2em; margin-top: 20px;">
+                    <li>True 3D perception</li>
+                    <li>Natural parallax</li>
+                    <li>Realistic depth cues</li>
+                    <li>Viewing-angle reflections</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 15: VR-Specific Challenges -->
+        <div class="slide" data-slide="15" id="slide15">
+            <h2>VR-Specific Rendering Challenges</h2>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Resolution Demands</h3>
+                    <p>Higher resolution for retinal quality</p>
+                </div>
+                <div class="content-box">
+                    <h3>Frame Rates</h3>
+                    <p>90-120 Hz minimum</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Stereo Rendering</h3>
+                    <p>2x rendering creates inconsistencies</p>
+                </div>
+                <div class="content-box accent">
+                    <h3>Traditional Tricks Fail</h3>
+                    <p>Bump mapping breaks in VR</p>
+                </div>
+            </div>
+            <div class="content-box full-width" style="margin-top: 30px;">
+                <h3>Escalator Effect</h3>
+                <p>Aliasing more visible</p>
+            </div>
+        </div>
+        
+        <!-- Slide 16: Image Stitching -->
+        <div class="slide" data-slide="16" id="slide16">
+            <h2>Image Stitching</h2>
+            <div class="content-box full-width">
+                <h3>Creating Seamless Panoramas</h3>
+                <p>Combining multiple photos for immersive 360° experiences</p>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Process Steps</h3>
+                    <ul>
+                        <li>Feature detection</li>
+                        <li>Image alignment</li>
+                        <li>Blending seams</li>
+                    </ul>
+                </div>
+                <div class="content-box">
+                    <h3>Challenges</h3>
+                    <ul>
+                        <li>Parallax errors</li>
+                        <li>Moving objects</li>
+                        <li>Lighting changes</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 17: Performance Requirements -->
+        <div class="slide" data-slide="17" id="slide17">
+            <h2>Performance Requirements Summary</h2>
+            <div class="content-box primary full-width">
+                <h3 style="text-align: center;">The VR Rendering Challenge</h3>
+                <p style="text-align: center; font-size: 1.2em;">High-quality, low-latency stereo rendering</p>
+            </div>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Technical Specs</h3>
+                    <ul>
+                        <li>90-120 Hz refresh</li>
+                        <li>Sub-20ms latency</li>
+                        <li>Dual high-res displays</li>
+                    </ul>
+                </div>
+                <div class="content-box accent">
+                    <h3>Optimization</h3>
+                    <ul>
+                        <li>Aggressive culling</li>
+                        <li>LOD management</li>
+                        <li>Efficient shading</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 18: Current Limitations -->
+        <div class="slide" data-slide="18" id="slide18">
+            <h2>Current Limitations</h2>
+            <div class="content-grid">
+                <div class="content-box">
+                    <h3>Display Quality</h3>
+                    <ul>
+                        <li>Below retinal resolution</li>
+                        <li>Limited field of view</li>
+                        <li>Screen-door effect</li>
+                    </ul>
+                </div>
+                <div class="content-box">
+                    <h3>Optical Issues</h3>
+                    <ul>
+                        <li>Vergence-accommodation conflict</li>
+                        <li>Chromatic aberration</li>
+                        <li>Lens distortions</li>
+                    </ul>
+                </div>
+                <div class="content-box accent">
+                    <h3>Performance</h3>
+                    <ul>
+                        <li>High computational demands</li>
+                        <li>Power consumption</li>
+                        <li>Heat generation</li>
+                    </ul>
+                </div>
+                <div class="content-box accent">
+                    <h3>Rendering</h3>
+                    <ul>
+                        <li>Stereo consistency</li>
+                        <li>Traditional tricks break</li>
+                        <li>Aliasing more visible</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 19: Key Takeaways -->
+        <div class="slide" data-slide="19" id="slide19">
+            <h2>Key Takeaways</h2>
+            <div class="content-box primary full-width">
+                <h3 style="text-align: center;">VR Rendering: Building on Traditional Graphics</h3>
+            </div>
+            <div style="margin-top: 30px;">
+                <ul style="font-size: 1.2em;">
+                    <li>Ray tracing principles with rasterization performance</li>
+                    <li>Extremely low latency (sub-20ms) to prevent sickness</li>
+                    <li>Optical correction for wide field-of-view lenses</li>
+                    <li>Time warp achieves near-zero effective latency</li>
+                    <li>Stereo rendering creates unique consistency challenges</li>
+                    <li>Supports both synthetic and captured content</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Slide 20: Thank You -->
+        <div class="slide" data-slide="20" id="slide20">
+            <div class="center-content" style="padding: 60px 0;">
+                <h1>Thank You</h1>
+                <p class="subtitle">Questions & Discussion</p>
+                <div class="quote-box" style="max-width: 800px; margin: 50px auto;">
+                    <p>"The best VR rendering is invisible - users should forget they're looking at a display"</p>
+                    <p class="quote-author">Steven M. LaValle</p>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+    
+    <div class="navigation">
+        <button id="prevBtn" onclick="changeSlide(-1)">← Previous</button>
+        <button id="nextBtn" onclick="changeSlide(1)">Next →</button>
+    </div>
+    
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        
+        // Initialize from URL hash
+        function initFromHash() {
+            const hash = window.location.hash;
+            if (hash) {
+                const match = hash.match(/slide(\d+)/);
+                if (match) {
+                    const slideNum = parseInt(match[1]);
+                    if (slideNum >= 1 && slideNum <= totalSlides) {
+                        currentSlide = slideNum - 1;
+                    }
+                }
+            }
+        }
+        
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            
+            // Update URL hash
+            window.location.hash = `slide${currentSlide + 1}`;
+            
+            // Update UI
+            document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+            document.getElementById('progressBar').style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+            
+            // Update button states
+            document.getElementById('prevBtn').disabled = currentSlide === 0;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+            
+            // Scroll to top of page
+            window.scrollTo(0, 0);
+        }
+        
+        function changeSlide(direction) {
+            showSlide(currentSlide + direction);
+        }
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' && currentSlide > 0) changeSlide(-1);
+            if (e.key === 'ArrowRight' && currentSlide < totalSlides - 1) changeSlide(1);
+            if (e.key === ' ') {
+                e.preventDefault();
+                if (currentSlide < totalSlides - 1) changeSlide(1);
+            }
+        });
+        
+        // Handle browser back/forward buttons
+        window.addEventListener('hashchange', () => {
+            const hash = window.location.hash;
+            if (hash) {
+                const match = hash.match(/slide(\d+)/);
+                if (match) {
+                    const slideNum = parseInt(match[1]);
+                    if (slideNum >= 1 && slideNum <= totalSlides && slideNum - 1 !== currentSlide) {
+                        slides[currentSlide].classList.remove('active');
+                        currentSlide = slideNum - 1;
+                        slides[currentSlide].classList.add('active');
+                        document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+                        document.getElementById('progressBar').style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+                        document.getElementById('prevBtn').disabled = currentSlide === 0;
+                        document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+                        window.scrollTo(0, 0);
+                    }
+                }
+            }
+        });
+        
+        // Initialize
+        initFromHash();
+        showSlide(currentSlide);
+    </script>
+</body>
+</html>
